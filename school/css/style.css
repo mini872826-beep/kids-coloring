@@ -1861,3 +1861,14 @@ button {
 .lp-lines p.pick { outline: 4px dashed var(--c); outline-offset: 2px; }
 .lp-lines p.on { background: #fff3bf; color: var(--cd); transform: scale(1.04); }
 @media (orientation: landscape) and (max-height: 500px) { .lp-panel { position: static; padding: 6px; gap: 4px; } .lp-opt { font-size: 14px; padding: 4px 10px; } .lp-go { font-size: 18px; padding: 6px 18px; } }
+/* 自動播放：設定框可以收起來 */
+.lp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.lp-sum { display: none; font-family: "Chiron GoRound TC", sans-serif; font-weight: 900; font-size: 15px; color: #1971c2; min-width: 0; }
+.lp-fold { margin-left: auto; padding: 4px 12px; border-radius: 999px; background: #fff; border: 3px solid #a5d8ff; font-family: "Chiron GoRound TC", sans-serif; font-weight: 900; font-size: 15px; color: #1971c2; white-space: nowrap; }
+.lp-opts, .lp-run { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.lp-panel.mini { gap: 6px; padding: 8px 10px; }
+.lp-panel.mini .lp-opts { display: none; }
+.lp-panel.mini .lp-sum { display: block; }
+.lp-panel.mini .lp-run { flex-direction: row; justify-content: center; gap: 12px; }
+.lp-panel.mini .lp-go { font-size: 18px; padding: 6px 18px; }
+.lp-panel.mini .lp-now { font-size: 17px; min-height: 0; }

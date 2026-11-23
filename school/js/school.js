@@ -327,6 +327,15 @@
     if (intro) talk([T.sayIntro], () => alive() && listen(), 6000); else listen();
   }
   /* ---------- 🔁 自動播放的播放（每本書共用；畫面在 loopShow） ---------- */
+  // 設定框可以收起來（只剩一條：設定摘要、開始／停止、第幾次），不要擋住故事內容
+  function loopFold(on) {
+    const L = loopState;
+    if (!$('lpPanel')) return;
+    $('lpPanel').classList.toggle('mini', on);
+    $('lpFold').textContent = on ? '▼ 設定' : '▲ 收起';
+    $('lpSum').textContent = `⚙️ ${L.names[L.range]}・${L.times ? L.times + ' 次' : '一直播'}・${L.zh ? '英文＋中文' : '純英文'}`;
+    try { localStorage.setItem('loopFold', on ? '1' : '0'); } catch (e) { }
+  }
   function loopSave() { try { localStorage.setItem('loopSet', JSON.stringify({ range: loopState.range, times: loopState.times, zh: loopState.zh })); } catch (e) { } }
   // 畫面：選到的那一句加框；正在念的那一句亮起來
   function loopMark(now) {
@@ -351,6 +360,7 @@
     const queue = L.range === 'one' ? [L.all[L.pick]] : L.range === 'book' ? L.all : L.here;
     L.playing = true;
     $('mathMenu').querySelector('[data-lp-go]').textContent = '⏹ 停止';
+    loopFold(true);   // 開始播放就收起來，把畫面讓給內容
     const alive = () => my === L.token && loopOn() && loopState === L;
     const total = L.times ? `／${L.times} 次` : '';
     let round = 1, i = 0;
@@ -390,6 +400,7 @@
       L[k] = k === 'times' ? +v : k === 'zh' ? v === 'true' : v;
       o.parentNode.querySelectorAll('.lp-opt').forEach(b => b.classList.toggle('on', b === o));
       loopSave();
+      loopFold(false);
       if (L.playing) loopPlay(); else loopStop();
       return;
     }
@@ -402,8 +413,10 @@
         $('mathMenu').querySelectorAll('[data-lp="range"]').forEach(b => b.classList.toggle('on', b.dataset.v === 'one'));
         loopSave();
       }
-      return loopPlay();
+      loopPlay();
+      return;
     }
+    if (e.target.closest('[data-lp-fold]')) { Sound.play('click'); return loopFold(!$('lpPanel').classList.contains('mini')); }
     if (e.target.closest('[data-lp-go]')) { Sound.play('click'); return L.playing ? loopStop() : loopPlay(); }
   });
   // 換速度時自動播放從這一句重新念
@@ -623,18 +636,23 @@
       const opt = (k, v, label) => `<button class="lp-opt${L[k] === v ? ' on' : ''}" data-lp="${k}" data-v="${v}">${label}</button>`;
       const unitName = many ? (book.allName || T.all) : (book.story ? '這一段' : '這一課');
       box.innerHTML = `<div class="lp">
-        <div class="lp-panel">
-          <div class="lp-row"><b>範圍</b>${opt('range', 'one', '單句')}${opt('range', 'unit', unitName)}${book.story && !many ? opt('range', 'book', book.allName) : ''}</div>
-          <div class="lp-row"><b>次數</b>${[1, 3, 5, 10].map(n => opt('times', n, n + ' 次')).join('')}${opt('times', 0, '∞ 一直播')}</div>
-          <div class="lp-row"><b>聲音</b>${opt('zh', false, '純英文')}${opt('zh', true, '英文＋中文')}</div>
-          <button class="pill big sb-go lp-go" data-lp-go>▶️ 開始播放</button>
-          <div class="lp-now" id="lpNow">${L.range === 'one' ? '👇 點一句，只播那一句' : ''}</div>
+        <div class="lp-panel" id="lpPanel">
+          <div class="lp-top"><span class="lp-sum" id="lpSum"></span><button class="lp-fold" id="lpFold" data-lp-fold></button></div>
+          <div class="lp-opts">
+            <div class="lp-row"><b>範圍</b>${opt('range', 'one', '單句')}${opt('range', 'unit', unitName)}${book.story && !many ? opt('range', 'book', book.allName) : ''}</div>
+            <div class="lp-row"><b>次數</b>${[1, 3, 5, 10].map(n => opt('times', n, n + ' 次')).join('')}${opt('times', 0, '∞ 一直播')}</div>
+            <div class="lp-row"><b>聲音</b>${opt('zh', false, '純英文')}${opt('zh', true, '英文＋中文')}</div>
+          </div>
+          <div class="lp-run"><button class="pill big sb-go lp-go" data-lp-go>▶️ 開始播放</button>
+            <div class="lp-now" id="lpNow">${L.range === 'one' ? '👇 點一句，只播那一句' : ''}</div></div>
         </div>
         ${units.map(u => `<div class="sb-chant lp-lines" style="--c:${u.color};--cd:${u.dark}">${many ? `<h4>${u.icon} ${lessonNo(u)} ${u.name}</h4>` : `<h4>${u.chant.title}<small>${u.chant.zh}</small></h4>`}
           ${u.chant.lines.map(([en, zh], k) => { const i = all.findIndex(x => x.u === u && x.k === k); return `<p data-lpi="${i}">${en}<small>${zh}</small></p>`; }).join('')}</div>`).join('')}
       </div>`;
       L.pick = all.indexOf(here[0]);
+      L.names = { one: '單句', unit: unitName, book: book.allName };
       loopMark();
+      loopFold(localStorage.getItem('loopFold') === '1');
     }
     /* ---------- 點點看：點圖片聽單字和句子，點念謠一句一句聽 ---------- */
     function tapShow(lv, box) {
