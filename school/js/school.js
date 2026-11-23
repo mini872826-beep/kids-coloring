@@ -32,6 +32,10 @@
   const teacherKey = () => 'teacherName' + (localStorage.getItem('kid') ? '|' + localStorage.getItem('kid') : '');
   let teacherName = '';
   let tapToken = 0, tapBook = null;
+  // 自動播放：第幾次（第一次～第二十次有錄音）
+  const zhNum = n => (n <= 10 ? CN[n - 1] : n < 20 ? '十' + CN[n - 11] : CN[Math.floor(n / 10) - 1] + '十' + (n % 10 ? CN[n % 10 - 1] : ''));
+  let loopState = null;
+  const loopOn = () => loopState && $('mathMenu').className.includes('view-loop');
 
   // 題目上的 🔊：再聽一次
   $('mathVisual').addEventListener('click', e => {
@@ -322,6 +326,88 @@
     };
     if (intro) talk([T.sayIntro], () => alive() && listen(), 6000); else listen();
   }
+  /* ---------- 🔁 自動播放的播放（每本書共用；畫面在 loopShow） ---------- */
+  function loopSave() { try { localStorage.setItem('loopSet', JSON.stringify({ range: loopState.range, times: loopState.times, zh: loopState.zh })); } catch (e) { } }
+  // 畫面：選到的那一句加框；正在念的那一句亮起來
+  function loopMark(now) {
+    const L = loopState;
+    $('mathMenu').querySelectorAll('[data-lpi]').forEach(p => {
+      p.classList.toggle('pick', L.range === 'one' && +p.dataset.lpi === L.pick);
+      p.classList.toggle('on', +p.dataset.lpi === now);
+    });
+  }
+  function loopStop(msg) {
+    const L = loopState;
+    L.token++;
+    L.playing = false;
+    Voice.cancel();
+    loopMark();
+    const go = $('mathMenu').querySelector('[data-lp-go]');
+    if (go) go.textContent = '▶️ 開始播放';
+    if ($('lpNow')) $('lpNow').textContent = msg || (L.range === 'one' ? '👇 點一句，只播那一句' : '');
+  }
+  function loopPlay() {
+    const L = loopState, my = ++L.token;
+    const queue = L.range === 'one' ? [L.all[L.pick]] : L.range === 'book' ? L.all : L.here;
+    L.playing = true;
+    $('mathMenu').querySelector('[data-lp-go]').textContent = '⏹ 停止';
+    const alive = () => my === L.token && loopOn() && loopState === L;
+    const total = L.times ? `／${L.times} 次` : '';
+    let round = 1, i = 0;
+    const show = () => { if ($('lpNow')) $('lpNow').textContent = `🔁 第 ${round} 次${total}`; };
+    const step = () => {
+      if (!alive()) return;
+      if (i >= queue.length) {
+        round++;
+        if (L.times && round > L.times) { Sound.play('twinkle'); return loopStop('🎉 播放完了'); }
+        i = 0;
+        show();
+        // 從頭再播：很快地說一聲「第二次」就接著念（超過二十次只叮一聲）
+        Sound.play('pop');
+        // 單句反覆：每次都說「第幾次」太吵，只在畫面上顯示；整段才念出來
+        if (round > 20 || L.range === 'one') return setTimeout(() => alive() && step(), 600);
+        return talk([`第${zhNum(round)}次`], () => alive() && setTimeout(step, 300), 3000);
+      }
+      const x = queue[i];
+      loopMark(L.all.indexOf(x));
+      const p = $('mathMenu').querySelector(`[data-lpi="${L.all.indexOf(x)}"]`);
+      if (p) p.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // 單句反覆：每次中間停久一點，讓小朋友可以跟著說
+      const gap = L.range === 'one' ? 1500 : 400;
+      talk(L.zh ? [x.en, x.zh] : [x.en], () => { if (alive()) { i++; setTimeout(step, gap); } }, 20000);
+    };
+    show();
+    step();
+  }
+
+  // 自動播放的按鈕：選範圍、次數、聲音、點一句、開始／停止
+  $('mathMenu').addEventListener('click', e => {
+    if (!loopOn()) return;
+    const L = loopState, o = e.target.closest('[data-lp]'), line = e.target.closest('[data-lpi]');
+    if (o) {
+      Sound.play('click');
+      const k = o.dataset.lp, v = o.dataset.v;
+      L[k] = k === 'times' ? +v : k === 'zh' ? v === 'true' : v;
+      o.parentNode.querySelectorAll('.lp-opt').forEach(b => b.classList.toggle('on', b === o));
+      loopSave();
+      if (L.playing) loopPlay(); else loopStop();
+      return;
+    }
+    if (line) {
+      // 點一句：換成單句，只反覆播這一句
+      Sound.play('pop');
+      L.pick = +line.dataset.lpi;
+      if (L.range !== 'one') {
+        L.range = 'one';
+        $('mathMenu').querySelectorAll('[data-lp="range"]').forEach(b => b.classList.toggle('on', b.dataset.v === 'one'));
+        loopSave();
+      }
+      return loopPlay();
+    }
+    if (e.target.closest('[data-lp-go]')) { Sound.play('click'); return L.playing ? loopStop() : loopPlay(); }
+  });
+  // 換速度時自動播放從這一句重新念
+  document.addEventListener('speedchange', () => { if (loopOn() && loopState.playing) setTimeout(() => loopOn() && loopPlay(), 1500); });
   // 換速度：停在這一句（舊的計時器不會再往下走），等一下用新的速度重念這一句
   document.addEventListener('speedchange', () => { if (sayState) sayState.token++; });
   $('mathMenu').addEventListener('click', e => {
@@ -516,6 +602,40 @@
       sayGo(!speak);   // 口說練習的開始畫面已經說明過了，不用再說一次
     }
 
+    /* ---------- 🔁 自動播放：選範圍（單句／這一段／整篇）、次數、純英文或英文＋中文，一直自動念 ----------
+     * 練聽力、跟著說的時候，同一句或同一段英文反覆聽比中英交錯有用，所以預設純英文。
+     * 從頭再播時很快地說一聲「第二次」就接著念。英文照右上角的速度。 */
+    function loopShow(lv, box) {
+      if (loopState) loopState.token++;
+      let set = {};
+      try { set = JSON.parse(localStorage.getItem('loopSet')) || {}; } catch (e) { }
+      const units = unitsOf(lv.id), many = units.length > 1;
+      // 每一句：哪一段、第幾句、英文、中文
+      const all = UNITS.flatMap(u => u.chant.lines.map(([en, zh], k) => ({ u, k, en, zh })));
+      const here = all.filter(x => units.includes(x.u));
+      const L = loopState = {
+        book, all, here, token: 0, playing: false, pick: 0,
+        range: set.range === 'one' || set.range === 'unit' || (set.range === 'book' && book.story) ? set.range : 'unit',
+        times: [1, 3, 5, 10, 0].includes(set.times) ? set.times : 3,   // 0＝一直播
+        zh: !!set.zh,
+      };
+      if (many && L.range === 'book') L.range = 'unit';   // 整篇故事本身就是整篇
+      const opt = (k, v, label) => `<button class="lp-opt${L[k] === v ? ' on' : ''}" data-lp="${k}" data-v="${v}">${label}</button>`;
+      const unitName = many ? (book.allName || T.all) : (book.story ? '這一段' : '這一課');
+      box.innerHTML = `<div class="lp">
+        <div class="lp-panel">
+          <div class="lp-row"><b>範圍</b>${opt('range', 'one', '單句')}${opt('range', 'unit', unitName)}${book.story && !many ? opt('range', 'book', book.allName) : ''}</div>
+          <div class="lp-row"><b>次數</b>${[1, 3, 5, 10].map(n => opt('times', n, n + ' 次')).join('')}${opt('times', 0, '∞ 一直播')}</div>
+          <div class="lp-row"><b>聲音</b>${opt('zh', false, '純英文')}${opt('zh', true, '英文＋中文')}</div>
+          <button class="pill big sb-go lp-go" data-lp-go>▶️ 開始播放</button>
+          <div class="lp-now" id="lpNow">${L.range === 'one' ? '👇 點一句，只播那一句' : ''}</div>
+        </div>
+        ${units.map(u => `<div class="sb-chant lp-lines" style="--c:${u.color};--cd:${u.dark}">${many ? `<h4>${u.icon} ${lessonNo(u)} ${u.name}</h4>` : `<h4>${u.chant.title}<small>${u.chant.zh}</small></h4>`}
+          ${u.chant.lines.map(([en, zh], k) => { const i = all.findIndex(x => x.u === u && x.k === k); return `<p data-lpi="${i}">${en}<small>${zh}</small></p>`; }).join('')}</div>`).join('')}
+      </div>`;
+      L.pick = all.indexOf(here[0]);
+      loopMark();
+    }
     /* ---------- 點點看：點圖片聽單字和句子，點念謠一句一句聽 ---------- */
     function tapShow(lv, box) {
       tapToken++;
@@ -604,7 +724,7 @@
       // 一課的選單照學習的順序分段：先上課 → 看課本 → 開口說 → 玩遊戲練習 → 最後小考
       menu: [
         { title: '① 📖 上課', note: '老師一步一步教', items: ['learn'] },
-        { title: '② 📚 課本', note: '點圖片聽單字、念謠', items: ['tap'] },
+        { title: '② 📚 課本', note: '點圖片聽單字、念謠、自動播放', items: ['tap', 'loop'] },
         { title: '③ 🗣️ 口語練習', note: '跟著老師說英文', items: ['say', 'speak'] },
         { title: '④ 🎮 練習小遊戲', note: '聽英文選圖', items: ['race', 'feed', 'tower', 'frog'] },
         { title: '⑤ ✏️ 小小考試', note: '考完有訂正', items: ['quiz'] },
@@ -621,6 +741,7 @@
       pace: Object.fromEntries(['all', ...book.tiers.map((t, k) => 't' + k)].map(k => [k, 4200])),
       views: {
         tap: { name: T.tap, icon: '👆', color: '#ffd8a8', dark: '#e8590c', show: tapShow, say: () => Voice.speak([T.tapHint]) },
+        loop: { name: T.loop, icon: '🔁', color: '#a5d8ff', dark: '#1971c2', show: loopShow, say: () => {} },
         say: { name: T.sayName, icon: '🗣️', color: '#d0bfff', dark: '#7048e8', show: (lv, box) => sayShow(lv, box, false, false), say: () => sayGo(false) },
         speak: { name: T.speakName, icon: '🎤', color: '#ffc9c9', dark: '#e03131', show: (lv, box) => sayShow(lv, box, false, true), say: () => (Mic.ok ? sayGo(false) : Voice.speak([T.speakIntro])) },
       },

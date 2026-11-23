@@ -1847,3 +1847,17 @@ button {
 .sound-hint { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; display: flex; flex-direction: column; align-items: center; gap: 2px; width: min(92vw, 460px); padding: 14px 20px; border-radius: 26px; background: #fff3bf; border: 5px solid #fcc419; box-shadow: 0 6px 0 #e67700, 0 10px 30px rgba(0, 0, 0, .25); font-size: 44px; line-height: 1.1; animation: hintPulse 1.2s ease-in-out infinite; }
 .sound-hint b { font-family: "Chiron GoRound TC", sans-serif; font-size: 24px; color: #e67700; }
 .sound-hint small { font-size: 14px; color: #868e96; font-weight: 700; }
+/* 🔁 自動播放 */
+.math-menu.view-loop { display: flex; justify-content: center; width: 100%; margin: 0; }
+.lp { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(100%, 760px); padding-bottom: 30px; }
+.lp-panel { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 12px; border-radius: 24px; background: #f1f8ff; border: 4px solid #a5d8ff; box-shadow: 0 5px 0 #74c0fc; }
+.lp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.lp-row b { font-family: "Chiron GoRound TC", sans-serif; font-size: 18px; color: #1971c2; margin-right: 4px; }
+.lp-opt { padding: 6px 14px; border-radius: 999px; background: #fff; border: 3px solid #d0ebff; font-family: "Chiron GoRound TC", sans-serif; font-weight: 900; font-size: 17px; color: #495057; }
+.lp-opt.on { background: #1c7ed6; border-color: #1c7ed6; color: #fff; }
+.lp-go { font-size: 24px; padding: 10px 30px; }
+.lp-now { min-height: 24px; font-family: "Chiron GoRound TC", sans-serif; font-weight: 900; font-size: 20px; color: #e8590c; }
+.lp-lines p { cursor: pointer; }
+.lp-lines p.pick { outline: 4px dashed var(--c); outline-offset: 2px; }
+.lp-lines p.on { background: #fff3bf; color: var(--cd); transform: scale(1.04); }
+@media (orientation: landscape) and (max-height: 500px) { .lp-panel { position: static; padding: 6px; gap: 4px; } .lp-opt { font-size: 14px; padding: 4px 10px; } .lp-go { font-size: 18px; padding: 6px 18px; } }
