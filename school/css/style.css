@@ -1872,3 +1872,51 @@ button {
 .lp-panel.mini .lp-run { flex-direction: row; justify-content: center; gap: 12px; }
 .lp-panel.mini .lp-go { font-size: 18px; padding: 6px 18px; }
 .lp-panel.mini .lp-now { font-size: 17px; min-height: 0; }
+
+/* ================= 看時鐘（js/clock.js） ================= */
+.ck { display: block; width: clamp(170px, 34vh, 300px); height: auto; filter: drop-shadow(0 6px 0 rgba(0, 60, 110, .14)); }
+.ck.small { width: 100%; max-width: 118px; filter: none; }
+.ck-hand { transform-box: view-box; transform-origin: 100px 100px; transition: transform .2s ease-out; }
+.ck-hand.hl { animation: ckGlow 1s ease-in-out infinite; }
+.ck-hand.hl[style*="ckTurn"] { animation: ckTurn 1.4s ease-in-out both, ckGlow 1s ease-in-out 1.4s infinite; }
+@keyframes ckTurn { from { transform: rotate(var(--f)); } to { transform: rotate(var(--t)); } }
+@keyframes ckGlow { 50% { filter: drop-shadow(0 0 6px #ffd43b) drop-shadow(0 0 3px #ffd43b); } }
+.ck-glow { animation: hintPulse 1s ease-in-out infinite; }
+/* 數字錶 */
+.ck-dig { display: inline-flex; align-items: center; padding: 10px 22px; border-radius: 22px; background: #212529; border: 6px solid #868e96; box-shadow: inset 0 0 12px rgba(0, 0, 0, .6), 0 6px 0 rgba(0, 60, 110, .14); font-family: "Courier New", ui-monospace, monospace; font-weight: 900; font-size: clamp(40px, 7vw, 66px); color: #69db7c; letter-spacing: .04em; text-shadow: 0 0 8px rgba(105, 219, 124, .7); }
+.ck-dig i { font-style: normal; animation: ckBlink 1s steps(1) infinite; }
+@keyframes ckBlink { 50% { opacity: .25; } }
+.ck-dig.q { font-size: clamp(54px, 10vw, 90px); }
+.ck-pair { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 30px); flex-wrap: wrap; }
+.ck-say { font-family: "Chiron GoRound TC", sans-serif; font-weight: 900; font-size: clamp(24px, 4.4vw, 40px); color: #3d2f1f; }
+.ck-say.big { font-size: clamp(34px, 6vw, 56px); color: var(--cd); }
+.ck-ask { font-family: "Chiron GoRound TC", sans-serif; font-weight: 900; font-size: clamp(26px, 4.6vw, 44px); }
+.ck-ask b { color: var(--cd); }
+/* 選項：時間（數字＋中文）或小時鐘 */
+.ck-choices .choice { padding: 8px; display: grid; place-items: center; }
+.ck-lbl { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.ck-lbl b { font-family: "Nunito", sans-serif; font-size: clamp(30px, 5vw, 48px); }
+.ck-lbl small { font-family: "Chiron GoRound TC", sans-serif; font-size: clamp(16px, 2.4vw, 22px); color: #5c4a35; }
+.math-page.is-game .ck.q { width: clamp(130px, 22vh, 220px); }
+.math-page.is-game .ck-choices .ck.small { max-width: 90px; }
+/* 首頁的關卡卡片 */
+.sb-show.ck-show { flex-direction: row; justify-content: center; gap: 6px; padding-top: 40px; }
+.ck-show .ck.small { width: auto; height: clamp(58px, 10vw, 96px); }
+.ck-show .ck-dig { font-size: clamp(16px, 2.6vw, 24px); padding: 2px 8px; border-width: 3px; }
+/* 轉轉看、撥撥看 */
+.math-menu.view-dial { display: flex; justify-content: center; width: 100%; margin: auto 0; }
+.ck-dial { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.ck-goal { font-family: "Chiron GoRound TC", sans-serif; font-weight: 900; font-size: clamp(20px, 3.6vw, 32px); color: #5c4a35; text-align: center; }
+.ck-goal b { color: #d9480f; font-size: 1.3em; }
+.ck-big { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.ck-big .ck { width: min(82vw, 46vh, 380px); }
+.ck-big.yay { animation: wob .6s ease; }
+.ck-big.show .ck-hand { transition: transform 1.2s ease-in-out; }
+.ck-read { display: flex; align-items: center; gap: 16px; }
+.ck-read .ck-dig { font-size: clamp(30px, 6vw, 46px); padding: 6px 16px; }
+.ck-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.ck-stars { font-size: 28px; min-height: 34px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .ck { width: 150px; } .ck-big .ck { width: min(60vw, 62vh); } .ck-dig.q { font-size: 44px; }
+  .ck-dial { gap: 6px; }
+}

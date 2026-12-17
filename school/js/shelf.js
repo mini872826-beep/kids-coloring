@@ -69,6 +69,7 @@
     // 自動播放的「第二次」～「第二十次」
     out.push(...'二 三 四 五 六 七 八 九 十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十'.split(' ').map(n => `第${n}次`));
     for (const b of BOOKS) out.push(b.grade + b.term, b.title, ...(b.allName ? [b.allName, b.allNote] : []));
+    for (const b of BOOKS) if (b.phrases) out.push(...b.phrases());   // 別種的書（看時鐘…）自己列要念的話
     for (const u of BOOKS.filter(b => b.type === 'english').flatMap(b => b.units)) {
       out.push(u.name, ...u.q, u.ans, u.ansZh, u.chant.title, u.chant.zh, ...u.chant.lines.flat());
       if (u.nope) out.push(...u.nope);
